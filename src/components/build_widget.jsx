@@ -5,8 +5,9 @@ import { generateExtension } from "./apiAdapter";
 import SettingsBtn from "./settingsBtn";
 import Settings from "./settings";
 import { buildWidgetPrompt, extractWidgetScript } from "./widgetConversation";
+import { GLOBAL_SCOPE, saveWidget } from "./widgetStorage";
 
-export default function BuildWidget({ changePopup, apiKey, apiConfig, appHost, isGuest, isEdit, setIsEdit }) {
+export default function BuildWidget({ changePopup, apiKey, apiConfig, isGuest, isEdit, setIsEdit }) {
   // Leave consumption to the effect so StrictMode can initialize twice safely.
   const [editWidget] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem("edit_widget")) || null; }
@@ -14,8 +15,7 @@ export default function BuildWidget({ changePopup, apiKey, apiConfig, appHost, i
   });
   const [widgetName, setWidgetName] = useState(editWidget?.name || "");
   const [script, setScript] = useState(editWidget?.script || "");
-  const [originalName, setOriginalName] = useState(editWidget?.name || "");
-  const [storageKey, setStorageKey] = useState(editWidget?.storageKey || appHost);
+  const [originalWidget, setOriginalWidget] = useState(editWidget);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState([]);
   const [generating, setGenerating] = useState(false);
@@ -98,34 +98,10 @@ export default function BuildWidget({ changePopup, apiKey, apiConfig, appHost, i
     setError("");
     setStatus("");
     try {
-      const h = storageKey;
-      if (!h) throw new Error("No page scope selected. Reopen the popup on a web page.");
-      const result = await chrome.storage.local.get({ [h]: {} });
-      if ((!isEdit || name !== originalName) && result[h][name] !== undefined) {
-        throw new Error("A widget with this name already exists.");
-      }
-      const registered = await chrome.userScripts.getScripts({ ids: [name] });
-      if (registered.length && (name !== originalName || !isEdit || registered[0].matches?.[0] !== h)) {
-        throw new Error("This name is already registered. Choose another widget name.");
-      }
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.id) throw new Error("No active tab available.");
-      // Retain stored source until browser operations succeed.
-      if (isEdit && originalName) {
-        const existing = await chrome.userScripts.getScripts({ ids: [originalName] });
-        if (existing.length && existing[0].matches?.[0] !== h) {
-          throw new Error("This widget name is registered for a different scope. Resolve the duplicate name before applying.");
-        }
-        if (existing.length) await chrome.userScripts.unregister({ ids: [originalName] });
-      }
-      await chrome.userScripts.register([{ id: name, matches: [h], js: [{ code: script }] }]);
-      await chrome.userScripts.execute({ target: { tabId: tab.id }, js: [{ code: script }] });
-      const fresh = await chrome.storage.local.get({ [h]: {} });
-      if (isEdit && originalName !== name) delete fresh[h][originalName];
-      fresh[h][name] = script;
-      await chrome.storage.local.set({ [h]: fresh[h] });
+      const widget = { name, script, storageKey: GLOBAL_SCOPE };
+      await saveWidget(globalThis.chrome, widget, originalWidget);
       setWidgetName(name);
-      setOriginalName(name);
+      setOriginalWidget(widget);
       setIsEdit(true);
       setStatus("Saved and applied. Reload the page if an earlier widget is still visible.");
     } catch (err) {
@@ -138,8 +114,8 @@ export default function BuildWidget({ changePopup, apiKey, apiConfig, appHost, i
 
   const busy = generating || saving;
   return showSettings ? (
-    <Settings appHost={appHost} apiKey={apiKey} apiConfig={apiConfig} isGuest={isGuest}
-      setShowSettings={setShowSettings} storageKey={storageKey} setStorageKey={setStorageKey} isEdit={isEdit} />
+    <Settings apiKey={apiKey} apiConfig={apiConfig} isGuest={isGuest}
+      setShowSettings={setShowSettings} />
   ) : (
     <div className="flex w-full flex-col gap-4 text-sm font-normal">
       <div className="flex items-center justify-between">
@@ -158,6 +134,7 @@ export default function BuildWidget({ changePopup, apiKey, apiConfig, appHost, i
         <input value={widgetName} onChange={(event) => { setWidgetName(event.target.value); setStatus(""); }} disabled={busy}
           placeholder="Name this widget" className="rounded-md border border-zinc-400 bg-transparent p-2 dark:border-zinc-600" />
       </label>
+      <p className="text-xs text-zinc-600 dark:text-zinc-400">Runs on all websites (HTTP and HTTPS).</p>
       <div ref={transcriptRef} role="log" aria-label="Widget conversation" aria-live="polite"
         className="flex max-h-56 min-h-28 flex-col gap-3 overflow-y-auto rounded-lg border border-zinc-300 bg-zinc-100 p-3 dark:border-zinc-700 dark:bg-zinc-950">
         <p className="text-zinc-600 dark:text-zinc-400">{editWidget

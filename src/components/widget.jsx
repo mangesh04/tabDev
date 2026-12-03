@@ -1,14 +1,15 @@
 import { EditIcon, DeleteIcon } from "./icons";
 
-export default function Widget({ widget, onToggle, onDelete, onEdit }) {
+export default function Widget({ widget, onToggle, onDelete, onEdit, disabled }) {
 
   const { name, enabled } = widget;
 
   return (
     <div className="flex justify-between items-center border-2 border-zinc-800 dark:border-zinc-300 rounded-sm min-w-70 px-3 py-2">
-      <span className="text-sm font-medium text-zinc-800 dark:text-zinc-300 truncate max-w-32">
-        {name}
-      </span>
+      <div className="min-w-0 max-w-32">
+        <div className="text-sm font-medium text-zinc-800 dark:text-zinc-300 truncate">{name}</div>
+        <div className="text-xs text-zinc-500 truncate">All websites</div>
+      </div>
 
       <div className="flex items-center gap-3">
         {/* Toggle switch */}
@@ -18,7 +19,9 @@ export default function Widget({ widget, onToggle, onDelete, onEdit }) {
             type="checkbox"
             className="opacity-0 w-0 h-0"
             checked={enabled}
-            onChange={(e) => onToggle(name, e.target.checked)}
+            disabled={disabled}
+            aria-label={`Enable ${name} on all websites`}
+            onChange={(e) => onToggle(widget, e.target.checked)}
           />
 
           <span
@@ -34,11 +37,11 @@ export default function Widget({ widget, onToggle, onDelete, onEdit }) {
           />
         </label>
 
-        <button className="cursor-pointer text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors" onClick={() => onEdit(widget)}>
+        <button disabled={disabled} aria-label={`Edit ${name}`} className="cursor-pointer text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors" onClick={() => onEdit(widget)}>
           <EditIcon />
         </button>
 
-        <button className="cursor-pointer text-zinc-700 dark:text-zinc-300 hover:text-red-500 transition-colors" onClick={() => onDelete(name)}>
+        <button disabled={disabled} aria-label={`Delete ${name}`} className="cursor-pointer text-zinc-700 dark:text-zinc-300 hover:text-red-500 transition-colors" onClick={() => onDelete(widget)}>
           <DeleteIcon />
         </button>
       </div>
