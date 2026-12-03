@@ -49,10 +49,10 @@ function App() {
 
 
         {/* we need currentUrl aswell as base inrrepective what it's set too  */}
+
         {popup === "WidgetManager" && <WidgetManager changePopup={changePopup} appHost={currentUrl} setIsEdit={setIsEdit} />}
 
-        {popup === "BuildWidget" && <BuildWidget changePopup={changePopup} apiKey={apiKey} appHost={appHost} isEdit={isEdit} setIsEdit={setIsEdit} />}
-
+        {popup === "BuildWidget" && <BuildWidget changePopup={changePopup} apiKey={apiKey} apiConfig={apiConfig} isGuest={isGuest} appHost={appHost} isEdit={isEdit} setIsEdit={setIsEdit} />}
 
       </MainContainer>
     </>
