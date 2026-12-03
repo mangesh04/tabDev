@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { providers } from "./providerConfig";
 import { BackBtn } from './backBtn'
 import Button from './button';
 
-export default function UseApi({ apiKey, apiConfig, setShowUseApi }) {
+export default function UseApi({ apiKey, apiConfig, isGuest, setShowUseApi }) {
 
   const [selectedProvider, setSelectedProvider] = useState("gemini");
   const [selectedModel, setSelectedModel] = useState(providers["gemini"].models[0]);
@@ -29,14 +29,15 @@ export default function UseApi({ apiKey, apiConfig, setShowUseApi }) {
       return;
     }
 
-    apiConfig.current = { provider: selectedProvider, model: selectedModel };
-
     setLoading(true);
     setError("");
 
     try {
       // Persist api_key for future sessions
       await chrome.storage.local.set({ api_key: apiKey.current });
+      apiConfig.current = { provider: selectedProvider, model: selectedModel };
+      isGuest.current = false;
+      setShowUseApi(false);
 
     } catch (err) {
       setError(err.message || "something went wrong");

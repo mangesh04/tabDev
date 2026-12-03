@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { BackBtn } from "./backBtn";
-import { providers } from "./providerConfig";
 import Button from './button';
 import UseApi from './use_api';
 
@@ -17,7 +16,7 @@ export default function Settings(props) {
 
         showUseApi
             ?
-            <UseApi apiKey={props.apiKey} apiConfig={props.apiConfig} setShowUseApi={setShowUseApi} />
+            <UseApi apiKey={props.apiKey} apiConfig={props.apiConfig} isGuest={props.isGuest} setShowUseApi={setShowUseApi} />
             :
             <>
 
@@ -33,7 +32,7 @@ export default function Settings(props) {
                 <span> set url to use this widgit </span>
 
                 <select
-                    value={props.appHost}
+                    value={props.storageKey || props.appHost}
                     onChange={(e) => {
                         if (!props.isEdit) {
                             props.setStorageKey(e.target.value)
